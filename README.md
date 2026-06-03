@@ -1,65 +1,81 @@
 # Products API
 
-REST API para gestión de productos — construida con **NestJS 11**, **TypeORM 1**, **PostgreSQL 17** y **TypeScript 5**.
+REST API para gestión de productos — construida con **NestJS 11**, **TypeORM**, **PostgreSQL 17** y **TypeScript**.
 
 ---
 
-## Requisitos previos
+## 📋 Requisitos previos
 
-| Herramienta | Versión mínima | Cómo verificar |
+Asegúrate de tener instalados los siguientes programas en tu computadora:
+
+| Herramienta | Versión mínima recomendada | Cómo verificar |
 |-------------|---------------|----------------|
-| Node.js | 24.x LTS | `node --version` |
-| npm | 11.x | `npm --version` |
-| PostgreSQL | 17+ | `psql --version` |
-
-> Si usas `nvm`, ejecuta `nvm install 24 && nvm use` para activar la versión correcta (el repositorio incluye `.nvmrc`).
+| **Node.js** | 20.x o 24.x LTS | `node --version` |
+| **npm** | 10.x o 11.x | `npm --version` |
+| **PostgreSQL**| 15 o superior | `psql --version` |
 
 ---
 
-## Puesta en marcha paso a paso
+## 🚀 Guía de instalación paso a paso (Para cualquier PC - Windows / macOS / Linux)
 
-### 1. Instalar dependencias
+### 1. Descargar el proyecto e instalar dependencias
+
+Abre tu terminal en la carpeta donde tienes el proyecto y ejecuta el siguiente comando para descargar las librerías necesarias:
 
 ```bash
 npm install
 ```
 
-### 2. Instalar y arrancar PostgreSQL (macOS)
+### 2. Iniciar el servidor de Base de Datos PostgreSQL
 
+Asegúrate de que el servicio de PostgreSQL esté encendido y en ejecución.
+
+**En Windows:**
+Si lo instalaste con el instalador oficial, suele correr automáticamente en el fondo. Si usaste herramientas como Scoop (ej. entorno portátil), inícialo desde la terminal con:
 ```bash
-# Instalar (solo la primera vez)
-brew install postgresql@17
+pg_ctl -D "C:\Ruta\A\Tu\postgres\data" start
+```
 
-# Arrancar el servicio
+**En macOS (Homebrew):**
+```bash
 brew services start postgresql@17
-
-# Verificar que está corriendo
-brew services list | grep postgresql
 ```
 
-### 3. Crear las bases de datos
+### 3. Crear las Bases de Datos
 
+Necesitamos crear la base de datos principal (`products_db`) y la de pruebas (`products_test_db`). 
+
+**Opción A: Usando la terminal (psql)**
 ```bash
-# Base de datos de desarrollo
-createdb products_db
+# Iniciar sesión como el usuario por defecto "postgres"
+psql -U postgres
 
-# Base de datos exclusiva para tests E2E
-createdb products_test_db
+# Una vez dentro (verás el símbolo postgres=#), ejecuta:
+CREATE DATABASE products_db;
+CREATE DATABASE products_test_db;
+
+# Salir de psql
+\q
 ```
 
-> Si tu usuario de macOS no coincide con el superusuario de PostgreSQL, antepón el flag `-U`:
-> ```bash
-> createdb -U postgres products_db
-> createdb -U postgres products_test_db
-> ```
+**Opción B: Interfaz gráfica (pgAdmin o DBeaver)**
+Conéctate a tu servidor local y simplemente crea dos nuevas bases de datos llamadas `products_db` y `products_test_db`.
 
 ### 4. Configurar variables de entorno
 
+El proyecto necesita saber cómo conectarse a tu base de datos. Para ello, crea una copia del archivo de ejemplo:
+
+**En Windows (CMD / PowerShell):**
+```cmd
+copy .env.example .env
+```
+
+**En macOS / Linux:**
 ```bash
 cp .env.example .env
 ```
 
-Edita `.env` con tus datos reales:
+Abre el nuevo archivo **`.env`** que se acaba de crear y modifica las credenciales. Si tu usuario es `postgres` y **no tiene contraseña** (muy común en Windows locales), déjalo en blanco:
 
 ```env
 PORT=3000
@@ -67,145 +83,78 @@ NODE_ENV=development
 
 DATABASE_HOST=localhost
 DATABASE_PORT=5432
-DATABASE_USER=<tu_usuario_postgres>
-DATABASE_PASSWORD=<tu_contraseña_postgres>
+DATABASE_USER=postgres
+DATABASE_PASSWORD=   # <-- Pon tu contraseña aquí si la tienes
 DATABASE_NAME=products_db
 DATABASE_TEST_NAME=products_test_db
 ```
 
-> En macOS con instalación por defecto de Homebrew, `DATABASE_USER` suele ser tu usuario del sistema y `DATABASE_PASSWORD` puede quedar vacío.
+### 5. Ejecutar migraciones (Crear las tablas)
 
-### 5. Ejecutar migraciones
+Ejecuta el siguiente comando. Esto leerá tu código fuente y creará automáticamente la tabla de productos (`products`) dentro de tu base de datos:
 
 ```bash
 npm run db:migrate
 ```
-
-Esto crea la tabla `products` en `products_db`. Deberías ver:
-
-```
-Migration CreateProductsTable1748870400000 has been executed successfully.
-```
+*Si todo sale bien, verás un mensaje verde indicando: `Migration CreateProductsTable... has been executed successfully.`*
 
 ### 6. Arrancar el servidor
+
+¡Todo listo! Inicia la API en modo de desarrollo:
 
 ```bash
 npm run start:dev
 ```
 
-La API queda disponible en **`http://localhost:3000/api/v1`**.
-
-La documentación Swagger se sirve en **`http://localhost:3000/docs`**.
+La API ahora estará corriendo en **`http://localhost:3000/api/v1`**.
 
 ---
 
-## Verificar que todo funciona
+## 📖 Documentación y Pruebas
 
-### Swagger UI
+### 1. Interfaz Web (Swagger UI)
+Abre tu navegador web y entra a **`http://localhost:3000/docs`**. Ahí podrás ver una interfaz gráfica completa para interactuar y probar todos los endpoints sin usar programas externos.
 
-Abre `http://localhost:3000/docs` en el navegador. Deben aparecer los 5 endpoints del recurso `products` con sus parámetros, ejemplos y botón "Try it out".
+### 2. Colección de Postman
+En la raíz de este proyecto se han generado dos archivos que contienen todos los tests (Casos de uso y Casos de borde):
+- `INF780-Productos.json` (Entorno global / Environment)
+- `INF780-Productos-2P.json` (Colección con las peticiones)
 
-### curl rápido
-
-```bash
-# Crear un producto
-curl -s -X POST http://localhost:3000/api/v1/products \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Laptop Pro X","price":999.99,"stock":10}' | jq
-
-# Listar productos
-curl -s "http://localhost:3000/api/v1/products?page=1&limit=5" | jq
-```
+Abre tu programa de Postman, haz clic en **Import**, arrastra ambos archivos y asegúrate de seleccionar el entorno *"INF780-Productos"* en la esquina superior derecha antes de lanzar las peticiones.
 
 ---
 
-## Endpoints
+## 🔗 Resumen de Endpoints
 
-| Método | Ruta | Descripción |
+Todos los endpoints cuelgan del prefijo `/api/v1/products`.
+
+| Método | Endpoint | Descripción |
 |--------|------|-------------|
-| `POST` | `/api/v1/products` | Crear producto |
-| `GET` | `/api/v1/products` | Listar con paginación y filtros |
-| `GET` | `/api/v1/products/:id` | Obtener por UUID |
-| `PATCH` | `/api/v1/products/:id` | Actualizar parcialmente |
-| `DELETE` | `/api/v1/products/:id` | Soft delete (no borra físicamente) |
-
-**Query params del listado:**
-
-| Param | Tipo | Default | Descripción |
-|-------|------|---------|-------------|
-| `page` | number | `1` | Número de página |
-| `limit` | number | `10` | Ítems por página (máx 100) |
-| `search` | string | — | Filtra por nombre (case-insensitive) |
-| `isActive` | boolean | — | Filtra por estado activo |
+| `POST` | `/` | Crea un nuevo producto |
+| `GET` | `/` | Lista los productos con paginación (`?page=1&limit=10`) y filtros (`?search=texto&isActive=true`) |
+| `GET` | `/:id` | Obtiene los detalles de un producto por su UUID |
+| `PATCH` | `/:id` | Actualiza un producto de forma parcial |
+| `DELETE` | `/:id` | Elimina un producto lógicamente (Soft Delete) |
 
 ---
 
-## Tests
-
-### Unitarios
+## 🛠️ Comandos útiles
 
 ```bash
-npm run test
-```
-
-### Cobertura
-
-```bash
-npm run test:cov
-```
-
-Objetivo: cobertura de la capa de dominio ≥ 80 %.
-
-### E2E
-
-Los tests E2E necesitan `products_test_db` activa (creada en el paso 3). Se conectan con `NODE_ENV=test` y limpian la BD entre cada suite.
-
-```bash
-npm run test:e2e
+npm run test           # Ejecutar tests unitarios
+npm run test:e2e       # Ejecutar tests end-to-end (requiere products_test_db)
+npm run db:migrate     # Aplicar migraciones pendientes
+npm run db:revert      # Deshacer la última migración
+npm run build          # Compilar el proyecto para Producción
 ```
 
 ---
 
-## Migraciones
+## 💡 Solución de problemas frecuentes
 
-```bash
-npm run db:migrate                                      # aplicar pendientes
-npm run db:revert                                       # revertir la última
-npm run db:generate src/database/migrations/<nombre>   # generar desde cambios en entidades
-```
-
----
-
-## Otros scripts
-
-```bash
-npm run start:dev      # desarrollo con hot-reload
-npm run build          # compilar TypeScript → dist/
-npm run start:prod     # ejecutar el build compilado
-npm run lint           # ESLint (con corrección automática)
-npm run format         # Prettier
-```
-
----
-
-## Solución de problemas comunes
-
-**`Error: connect ECONNREFUSED 127.0.0.1:5432`**
-PostgreSQL no está corriendo. Ejecuta `brew services start postgresql@17`.
-
-**`role "usuario" does not exist`**
-El usuario de `.env` no existe en PostgreSQL. Créalo:
-```bash
-psql postgres -c "CREATE USER miusuario WITH PASSWORD 'micontraseña';"
-psql postgres -c "GRANT ALL PRIVILEGES ON DATABASE products_db TO miusuario;"
-psql postgres -c "GRANT ALL PRIVILEGES ON DATABASE products_test_db TO miusuario;"
-```
-
-**`database "products_db" does not exist`**
-Ejecuta el paso 3 (crear bases de datos).
-
-**`No migrations are pending`**
-La migración ya fue aplicada. La tabla `products` existe y el servidor puede arrancar.
-
-**Variables de entorno no válidas al arrancar**
-El servidor falla en el arranque si falta `DATABASE_USER` o `DATABASE_NAME` en `.env`. Revisa que el archivo `.env` exista y tenga los valores correctos.
+- **`Error: connect ECONNREFUSED 127.0.0.1:5432`**
+  Significa que PostgreSQL está apagado. Debes encender el servicio según el Paso 2.
+- **`password authentication failed for user "postgres"`**
+  Revisa tu archivo `.env`. Significa que el servidor de BD sí pide contraseña y la variable `DATABASE_PASSWORD` está vacía o es incorrecta.
+- **`database "products_db" does not exist`**
+  Olvidaste realizar el **Paso 3**. Entra a pgAdmin o psql, crea la base de datos y vuelve a ejecutar las migraciones (`npm run db:migrate`).
